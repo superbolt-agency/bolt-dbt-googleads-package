@@ -15,7 +15,7 @@
     campaign / account metadata built inline from the raw history tables.
 
     Incremental: daily runs reprocess from the start of the year containing
-    (max date - googleads_lookback_days). Run --full-refresh weekly to rebuild
+    (max date - googleads_lookback_days), minus 6 days (see incremental_start). Run --full-refresh weekly to rebuild
     history and refresh object names/status on older rows.
 -#}
 

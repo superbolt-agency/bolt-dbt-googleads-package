@@ -19,7 +19,7 @@
     +enabled: true on _stg_googleads_keywords_insights and this model.
 
     Incremental: daily runs reprocess from the start of the year containing
-    (max date - googleads_lookback_days). Run --full-refresh weekly to rebuild
+    (max date - googleads_lookback_days), minus 6 days (see incremental_start). Run --full-refresh weekly to rebuild
     history and refresh object names/status on older rows.
 -#}
 
