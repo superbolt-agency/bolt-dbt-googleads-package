@@ -19,7 +19,7 @@
     +enabled: true on _stg_googleads_searchterms_insights and this model.
 
     Incremental: daily runs reprocess from the start of the year containing
-    (max date - googleads_lookback_days). Run --full-refresh weekly to rebuild
+    (max date - googleads_lookback_days), minus 6 days (see incremental_start). Run --full-refresh weekly to rebuild
     history and refresh object names/status on older rows.
 -#}
 
@@ -52,6 +52,12 @@
                     |list
                     -%}
 
+{#- Incremental window: from the start of the year containing (max date - lookback), minus 6 days so the week that
+    spans New Year is read whole. The final SELECT only writes rows dated on/after that start, so no partial
+    period overwrites a complete one (the week of 2025-12-29 had been rebuilt from Jan 1-4 only on every 2026 run;
+    same fix as the Facebook package, PR #7). -#}
+{%- set incremental_start = "dateadd(day, -6, date_trunc('year', (select dateadd(day,-" ~ var('googleads_lookback_days', 31) ~ ",max(date)) from " ~ this ~ "))::date)" -%}
+
 WITH
     {% if var('currency') != 'USD' -%}
     currency AS
@@ -79,7 +85,7 @@ WITH
     LEFT JOIN currency USING(date)
     {%- endif %}
     {% if is_incremental() -%}
-    where date >= date_trunc('year', (select dateadd(day,-{{ var('googleads_lookback_days', 31) }},max(date)) from {{ this }}))::date
+    where date >= {{ incremental_start }}
     {%- endif %}
     ),
 
@@ -244,6 +250,7 @@ FROM
     ({% for date_granularity in date_granularity_list -%}
     SELECT *
     FROM performance_{{date_granularity}}
+    {% if is_incremental() -%} WHERE date >= {{ incremental_start }} {%- endif %}
     {% if not loop.last %}UNION ALL
     {% endif %}
 

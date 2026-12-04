@@ -15,7 +15,7 @@
     account metadata built inline from the raw history tables.
 
     Incremental: daily runs reprocess from the start of the year containing
-    (max date - googleads_lookback_days). Reading whole periods keeps the
+    (max date - googleads_lookback_days), minus 6 days (see incremental_start). Reading whole periods keeps the
     week/month/quarter/year roll-ups complete; data older than the conversion
     lookback window does not change. Run --full-refresh weekly to rebuild all
     history and refresh campaign names/status on older rows.
@@ -64,6 +64,12 @@
                     |list
                     -%}
 
+{#- Incremental window: from the start of the year containing (max date - lookback), minus 6 days so the week that
+    spans New Year is read whole. The final SELECT only writes rows dated on/after that start, so no partial
+    period overwrites a complete one (the week of 2025-12-29 had been rebuilt from Jan 1-4 only on every 2026 run;
+    same fix as the Facebook package, PR #7). -#}
+{%- set incremental_start = "dateadd(day, -6, date_trunc('year', (select dateadd(day,-" ~ var('googleads_lookback_days', 31) ~ ",max(date)) from " ~ this ~ "))::date)" -%}
+
 WITH
     {% if var('currency') != 'USD' -%}
     currency AS
@@ -91,7 +97,7 @@ WITH
     LEFT JOIN currency USING(date)
     {%- endif %}
     {% if is_incremental() -%}
-    where date >= date_trunc('year', (select dateadd(day,-{{ var('googleads_lookback_days', 31) }},max(date)) from {{ this }}))::date
+    where date >= {{ incremental_start }}
     {%- endif %}
     ),
 
@@ -190,6 +196,7 @@ FROM
     ({% for date_granularity in date_granularity_list -%}
     SELECT *
     FROM performance_{{date_granularity}}
+    {% if is_incremental() -%} WHERE date >= {{ incremental_start }} {%- endif %}
     {% if not loop.last %}UNION ALL
     {% endif %}
 
