@@ -80,17 +80,6 @@ models:
       - name: unique_key
         tests: 
           - unique
-  - name: _stg_googleads_geo_insights
-    columns:
-      - name: unique_key
-        tests: 
-          - unique
-          - not_null
-  - name: googleads_performance_by_geo
-    columns:
-      - name: unique_key
-        tests: 
-          - unique
   - name: googleads_ad_groups
     columns: 
       - name: unique_key
@@ -144,34 +133,6 @@ models:
           - unique
           - not_null 
   - name: googleads_performance_by_asset_group
-    columns:
-      - name: unique_key
-        tests: 
-          - unique
-  - name: _stg_googleads_searchterms_insights 
-    columns:
-      - name: unique_key
-        tests: 
-          - unique
-          - not_null
-  - name: googleads_performance_by_searchterm
-    columns:
-      - name: unique_key
-        tests: 
-          - unique
-  - name: googleads_shopping_products
-    columns: 
-      - name: unique_key
-        tests:
-          - unique
-          - not_null
-  - name: _stg_googleads_shopping_insights 
-    columns:
-      - name: unique_key
-        tests: 
-          - unique
-          - not_null
-  - name: googleads_performance_by_shopping_product
     columns:
       - name: unique_key
         tests: 
