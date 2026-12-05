@@ -55,8 +55,8 @@ WITH insights AS
         ad_group_id,
         ad_group_criterion_criterion_id as keyword_id,
         {% for conversion in conversions -%}
-        COALESCE(SUM(CASE WHEN conversion_action_name = '{{conversion}}' THEN {{ var('googleads_conversion_used_by_custom_conversions') }} ELSE 0 END), 0) as "{{get_clean_conversion_name(conversion)}}",
-        COALESCE(SUM(CASE WHEN conversion_action_name = '{{conversion}}' THEN {{ var('googleads_conversion_used_by_custom_conversions') }}_value ELSE 0 END), 0) as "{{get_clean_conversion_name(conversion)}}_value"
+        COALESCE(SUM(CASE WHEN conversion_action_name = '{{ conversion | replace("'", "''") }}' THEN {{ var('googleads_conversion_used_by_custom_conversions') }} ELSE 0 END), 0) as "{{get_clean_conversion_name(conversion)}}",
+        COALESCE(SUM(CASE WHEN conversion_action_name = '{{ conversion | replace("'", "''") }}' THEN {{ var('googleads_conversion_used_by_custom_conversions') }}_value ELSE 0 END), 0) as "{{get_clean_conversion_name(conversion)}}_value"
         {%- if not loop.last %},{%- endif %}
         {% endfor %}
     FROM convtype_raw
