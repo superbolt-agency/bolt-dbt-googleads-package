@@ -44,3 +44,8 @@ models:
     reporting:
       +schema: reporting
       +materialized: table
+
+# Load the googleads_raw table list once, before the threads start: dbt marks a schema as cached after its first table,
+# so a parallel get_column_values could read a half-filled list and fail with "relation ... does not exist".
+on-run-start:
+  - "{% do adapter.get_relation(target.database, 'googleads_raw', 'campaign_performance_report') %}"
