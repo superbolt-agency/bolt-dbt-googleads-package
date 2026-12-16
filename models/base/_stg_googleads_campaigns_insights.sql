@@ -45,7 +45,9 @@ WITH insights AS
     )
 
     {% set convtype_table_exists = bolt_dbt_utils.check_source_exists(schema_name,convtype_table_name) -%}
-    {%- if not convtype_table_exists %}
+    {#- None when the table is empty (no conversion yet): treat it like a missing table. Not default=[]: that would also hide a missing relation. -#}
+    {%- set conversions = (dbt_utils.get_column_values(source(schema_name,convtype_table_name),'conversion_action_name') or []) if convtype_table_exists else [] -%}
+    {%- if not conversions %}
 
     {%- else -%}
     , convtype_raw AS (
@@ -53,7 +55,6 @@ WITH insights AS
     FROM {{ source(schema_name, convtype_table_name) }}
     )
 
-    {% set conversions = dbt_utils.get_column_values(source(schema_name,convtype_table_name),'conversion_action_name') -%}
     , convtype AS (
     SELECT 
         date, 
@@ -71,7 +72,7 @@ WITH insights AS
 , insights_joined AS (
 SELECT *
 FROM insights
-{%- if convtype_table_exists %}
+{%- if conversions %}
 LEFT JOIN convtype USING(date, campaign_id)
 {%- endif %}
 {% if is_incremental() -%}
